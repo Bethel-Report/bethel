@@ -1,0 +1,19 @@
+[submodule "bethel-backend"]
+	path = bethel-backend
+	url = https://github.com/Bethel-Report/bethel-backend.git
+	branch = develop
+
+[submodule "bethel-worker"]
+	path = bethel-worker
+	url = https://github.com/Bethel-Report/bethel-worker.git
+	branch = develop
+
+[submodule "bethel-frontend"]
+	path = bethel-frontend
+	url = https://github.com/Bethel-Report/bethel-frontend.git
+	branch = develop
+
+[submodule "bethel-message-broker"]
+	path = bethel-message-broker
+	url = https://github.com/Bethel-Report/bethel-message-broker.git
+	branch = develop
