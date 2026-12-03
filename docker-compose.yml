@@ -1,0 +1,6 @@
+include:
+  - path: bethel-message-broker/docker-compose.yml
+  - path: bethel-backend/docker-compose.yaml
+  - path: bethel-worker/docker-compose.yaml
+  - path: bethel-frontend/docker-compose.yml
+  # - path: observability/docker-compose.yml
