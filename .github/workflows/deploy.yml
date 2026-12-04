@@ -66,10 +66,26 @@ jobs:
             KEYCLOAK_ADMIN=${{ secrets.KEYCLOAK_ADMIN }}
             KEYCLOAK_ADMIN_PASSWORD=${{ secrets.KEYCLOAK_ADMIN_PASSWORD }}
             KEYCLOAK_ADMIN_CLIENT_SECRET=${{ secrets.KEYCLOAK_ADMIN_CLIENT_SECRET }}
+            KEYCLOAK_ISSUER_URI=${{ secrets.KEYCLOAK_ISSUER_URI }}
+            KEYCLOAK_SERVICE_URL=${{ secrets.KEYCLOAK_SERVICE_URL }}
+            KEYCLOAK_ADMIN_SERVER_URL=${{ secrets.KEYCLOAK_ADMIN_SERVER_URL }}
+            KEYCLOAK_ADMIN_REALM=${{ secrets.KEYCLOAK_ADMIN_REALM }}
+            KEYCLOAK_ADMIN_CLIENT_ID=${{ secrets.KEYCLOAK_ADMIN_CLIENT_ID }}
+            KEYCLOAK_JAVA_HEAP=${{ secrets.KEYCLOAK_JAVA_HEAP }}
             MINIO_ACCESS_KEY=${{ secrets.MINIO_ACCESS_KEY }}
             MINIO_SECRET_KEY=${{ secrets.MINIO_SECRET_KEY }}
+            MINIO_ENDPOINT=${{ secrets.MINIO_ENDPOINT }}
+            MINIO_BUCKET=${{ secrets.MINIO_BUCKET }}
             RABBITMQ_USERNAME=${{ secrets.RABBITMQ_USERNAME }}
             RABBITMQ_PASSWORD=${{ secrets.RABBITMQ_PASSWORD }}
+            RABBITMQ_HOST=${{ secrets.RABBITMQ_HOST }}
+            RABBITMQ_PORT=${{ secrets.RABBITMQ_PORT }}
+            RABBITMQ_VHOST=${{ secrets.RABBITMQ_VHOST }}
+            RABBITMQ_EMAIL_EXCHANGE=${{ secrets.RABBITMQ_EMAIL_EXCHANGE }}
+            RABBITMQ_EMAIL_ROUTING_KEY=${{ secrets.RABBITMQ_EMAIL_ROUTING_KEY }}
+            PUBLICATION_ALLOWED_EXTENSIONS=${{ secrets.PUBLICATION_ALLOWED_EXTENSIONS }}
+            PUBLICATION_MAX_FILE_SIZE=${{ secrets.PUBLICATION_MAX_FILE_SIZE }}
+            PUBLICATION_MAX_REQUEST_SIZE=${{ secrets.PUBLICATION_MAX_REQUEST_SIZE }}
             FRONTEND_URL=${{ secrets.FRONTEND_URL }}
             FRONTEND_CLIENT_ID=${{ secrets.FRONTEND_CLIENT_ID }}
             INVITATION_REDIRECT_URL=${{ secrets.INVITATION_REDIRECT_URL }}
@@ -82,6 +98,12 @@ jobs:
             cat > bethel-worker/.env <<'ENVEOF'
             RABBITMQ_USERNAME=${{ secrets.RABBITMQ_USERNAME }}
             RABBITMQ_PASSWORD=${{ secrets.RABBITMQ_PASSWORD }}
+            RABBITMQ_HOST=${{ secrets.RABBITMQ_HOST }}
+            RABBITMQ_PORT=${{ secrets.RABBITMQ_PORT }}
+            RABBITMQ_VHOST=${{ secrets.RABBITMQ_VHOST }}
+            RABBITMQ_EMAIL_QUEUE=${{ secrets.RABBITMQ_EMAIL_QUEUE }}
+            RABBITMQ_RETRY_MAX=${{ secrets.RABBITMQ_RETRY_MAX }}
+            RABBITMQ_RETRY_INITIAL_INTERVAL=${{ secrets.RABBITMQ_RETRY_INITIAL_INTERVAL }}
             SMTP_HOST=${{ secrets.SMTP_HOST }}
             SMTP_PORT=${{ secrets.SMTP_PORT }}
             SMTP_USERNAME=${{ secrets.SMTP_USERNAME }}
@@ -97,8 +119,8 @@ jobs:
             ENVEOF
 
             cat > bethel-message-broker/.env <<'ENVEOF'
-            RABBITMQ_DEFAULT_USER=${{ secrets.RABBITMQ_USERNAME }}
-            RABBITMQ_DEFAULT_PASS=${{ secrets.RABBITMQ_PASSWORD }}
+            RABBITMQ_USERNAME=${{ secrets.RABBITMQ_USERNAME }}
+            RABBITMQ_PASSWORD=${{ secrets.RABBITMQ_PASSWORD }}
             ENVEOF
 
             cat > bethel-frontend/.env <<'ENVEOF'
@@ -108,15 +130,6 @@ jobs:
             VITE_KEYCLOAK_CLIENT_ID=${{ secrets.VITE_KEYCLOAK_CLIENT_ID }}
             VITE_AUTH_REDIRECT_URI=${{ secrets.VITE_AUTH_REDIRECT_URI }}
             VITE_AUTH_LOGOUT_REDIRECT_URI=${{ secrets.VITE_AUTH_LOGOUT_REDIRECT_URI }}
-            ENVEOF
-
-            cat > observability/.env <<'ENVEOF'
-            GRAFANA_ADMIN_USER=${{ secrets.GRAFANA_ADMIN_USER }}
-            GRAFANA_ADMIN_PASSWORD=${{ secrets.GRAFANA_ADMIN_PASSWORD }}
-            GRAFANA_ROOT_URL=${{ secrets.GRAFANA_ROOT_URL }}
-            DATASOURCE_USERNAME=${{ secrets.DATASOURCE_USERNAME }}
-            DATASOURCE_PASSWORD=${{ secrets.DATASOURCE_PASSWORD }}
-            DATASOURCE_DB=${{ secrets.DATASOURCE_DB }}
             ENVEOF
 
             # 3. Garantir rede Docker
