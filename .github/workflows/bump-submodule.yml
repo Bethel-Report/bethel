@@ -1,0 +1,67 @@
+name: Bump submodule
+
+on:
+  repository_dispatch:
+    types: [submodule-update]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bump-submodule
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          submodules: recursive
+          fetch-depth: 0
+          token: ${{ secrets.BETHEL_DISPATCH_TOKEN }}
+
+      - name: Identificar submodule alvo
+        id: target
+        run: |
+          SUBMODULE="${{ github.event.client_payload.submodule }}"
+          if [ -n "$SUBMODULE" ] && git config -f .gitmodules --get "submodule.$SUBMODULE.path" >/dev/null 2>&1; then
+            echo "path=$SUBMODULE" >> "$GITHUB_OUTPUT"
+          else
+            echo "path=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Atualizar ponteiro
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git submodule update --init --remote --recursive ${{ steps.target.outputs.path }}
+
+      - name: Commit e push
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nenhuma mudança no submodule"
+            exit 0
+          fi
+          MSG="chore: bump ${{ github.event.client_payload.submodule }} @ ${{ github.event.client_payload.sha }}"
+          git commit -m "$MSG"
+          git push origin HEAD:develop
+
+      - name: Disparar deploy seletivo
+        env:
+          DISPATCH_TOKEN: ${{ secrets.BETHEL_DISPATCH_TOKEN }}
+        run: |
+          curl -sSf -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $DISPATCH_TOKEN" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            https://api.github.com/repos/Bethel-Report/bethel/dispatches \
+            -d '{
+              "event_type": "deploy",
+              "client_payload": {
+                "submodule": "${{ github.event.client_payload.submodule }}",
+                "sha": "${{ github.event.client_payload.sha }}"
+              }
+            }'

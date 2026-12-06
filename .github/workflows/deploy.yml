@@ -1,0 +1,173 @@
+name: Deploy para a VM
+
+on:
+  repository_dispatch:
+    types: [deploy]
+  workflow_dispatch:
+    inputs:
+      service:
+        description: "Serviço específico para deploy (vazio = todos)"
+        required: false
+        type: choice
+        options:
+          - ""
+          - bethel-backend
+          - bethel-frontend
+          - bethel-worker
+          - bethel-message-broker
+
+concurrency:
+  group: deploy-vm
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Determinar serviço alvo
+        id: target
+        run: |
+          # dispatch seletivo (vindo do bump-submodule)
+          SUBMODULE="${{ github.event.client_payload.submodule }}"
+          # workflow_dispatch manual
+          MANUAL="${{ github.event.inputs.service }}"
+          TARGET="${SUBMODULE:-$MANUAL}"
+          echo "submodule=$TARGET" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VM_HOST }}
+          username: ${{ secrets.VM_USER }}
+          key: ${{ secrets.VM_SSH_KEY }}
+          command_timeout: 30m
+          envs: TARGET_SUBMODULE
+          script: |
+            set -euo pipefail
+            cd ~/bethel
+
+            TARGET_SUBMODULE="${{ steps.target.outputs.submodule }}"
+
+            # 1. Atualizar código
+            git fetch --prune origin
+            git reset --hard origin/develop
+            git submodule sync --recursive
+            git submodule update --init --recursive --force
+
+            # 2. Gerar .env de cada serviço a partir de secrets
+
+            cat > bethel-backend/.env <<'ENVEOF'
+            DATASOURCE_URL=${{ secrets.DATASOURCE_URL }}
+            DATASOURCE_DB=${{ secrets.DATASOURCE_DB }}
+            DATASOURCE_USERNAME=${{ secrets.DATASOURCE_USERNAME }}
+            DATASOURCE_PASSWORD=${{ secrets.DATASOURCE_PASSWORD }}
+            GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }}
+            GOOGLE_CLIENT_SECRET=${{ secrets.GOOGLE_CLIENT_SECRET }}
+            KEYCLOAK_ADMIN=${{ secrets.KEYCLOAK_ADMIN }}
+            KEYCLOAK_ADMIN_PASSWORD=${{ secrets.KEYCLOAK_ADMIN_PASSWORD }}
+            KEYCLOAK_ADMIN_CLIENT_SECRET=${{ secrets.KEYCLOAK_ADMIN_CLIENT_SECRET }}
+            KEYCLOAK_ISSUER_URI=${{ secrets.KEYCLOAK_ISSUER_URI }}
+            KEYCLOAK_SERVICE_URL=${{ secrets.KEYCLOAK_SERVICE_URL }}
+            KEYCLOAK_ADMIN_SERVER_URL=${{ secrets.KEYCLOAK_ADMIN_SERVER_URL }}
+            KEYCLOAK_ADMIN_REALM=${{ secrets.KEYCLOAK_ADMIN_REALM }}
+            KEYCLOAK_ADMIN_CLIENT_ID=${{ secrets.KEYCLOAK_ADMIN_CLIENT_ID }}
+            KEYCLOAK_JAVA_HEAP=${{ secrets.KEYCLOAK_JAVA_HEAP }}
+            KC_HOSTNAME=${{ secrets.KC_HOSTNAME }}
+            MINIO_ACCESS_KEY=${{ secrets.MINIO_ACCESS_KEY }}
+            MINIO_SECRET_KEY=${{ secrets.MINIO_SECRET_KEY }}
+            MINIO_ENDPOINT=${{ secrets.MINIO_ENDPOINT }}
+            MINIO_BUCKET=${{ secrets.MINIO_BUCKET }}
+            RABBITMQ_USERNAME=${{ secrets.RABBITMQ_USERNAME }}
+            RABBITMQ_PASSWORD=${{ secrets.RABBITMQ_PASSWORD }}
+            RABBITMQ_HOST=${{ secrets.RABBITMQ_HOST }}
+            RABBITMQ_PORT=${{ secrets.RABBITMQ_PORT }}
+            RABBITMQ_VHOST=${{ secrets.RABBITMQ_VHOST }}
+            RABBITMQ_EMAIL_EXCHANGE=${{ secrets.RABBITMQ_EMAIL_EXCHANGE }}
+            RABBITMQ_EMAIL_ROUTING_KEY=${{ secrets.RABBITMQ_EMAIL_ROUTING_KEY }}
+            PUBLICATION_ALLOWED_EXTENSIONS=${{ secrets.PUBLICATION_ALLOWED_EXTENSIONS }}
+            PUBLICATION_MAX_FILE_SIZE=${{ secrets.PUBLICATION_MAX_FILE_SIZE }}
+            PUBLICATION_MAX_REQUEST_SIZE=${{ secrets.PUBLICATION_MAX_REQUEST_SIZE }}
+            FRONTEND_URL=${{ secrets.FRONTEND_URL }}
+            FRONTEND_CLIENT_ID=${{ secrets.FRONTEND_CLIENT_ID }}
+            INVITATION_REDIRECT_URL=${{ secrets.INVITATION_REDIRECT_URL }}
+            BOOTSTRAP_ADMIN_ENABLED=${{ secrets.BOOTSTRAP_ADMIN_ENABLED }}
+            BOOTSTRAP_ADMIN_EMAIL=${{ secrets.BOOTSTRAP_ADMIN_EMAIL }}
+            BOOTSTRAP_ADMIN_PASSWORD=${{ secrets.BOOTSTRAP_ADMIN_PASSWORD }}
+            KEYCLOAK_EMAIL_FROM=${{ secrets.KEYCLOAK_EMAIL_FROM }}
+            ENVEOF
+
+            cat > bethel-worker/.env <<'ENVEOF'
+            RABBITMQ_USERNAME=${{ secrets.RABBITMQ_USERNAME }}
+            RABBITMQ_PASSWORD=${{ secrets.RABBITMQ_PASSWORD }}
+            RABBITMQ_HOST=${{ secrets.RABBITMQ_HOST }}
+            RABBITMQ_PORT=${{ secrets.RABBITMQ_PORT }}
+            RABBITMQ_VHOST=${{ secrets.RABBITMQ_VHOST }}
+            RABBITMQ_EMAIL_QUEUE=${{ secrets.RABBITMQ_EMAIL_QUEUE }}
+            RABBITMQ_RETRY_MAX=${{ secrets.RABBITMQ_RETRY_MAX }}
+            RABBITMQ_RETRY_INITIAL_INTERVAL=${{ secrets.RABBITMQ_RETRY_INITIAL_INTERVAL }}
+            SMTP_HOST=${{ secrets.SMTP_HOST }}
+            SMTP_PORT=${{ secrets.SMTP_PORT }}
+            SMTP_USERNAME=${{ secrets.SMTP_USERNAME }}
+            SMTP_PASSWORD=${{ secrets.SMTP_PASSWORD }}
+            MAIL_FROM=${{ secrets.MAIL_FROM }}
+            DATABASE_URL=jdbc:postgresql://backend-postgres:5432/${{ secrets.DATASOURCE_DB }}
+            DATABASE_USERNAME=${{ secrets.DATASOURCE_USERNAME }}
+            DATABASE_PASSWORD=${{ secrets.DATASOURCE_PASSWORD }}
+            MINIO_ACCESS_KEY=${{ secrets.MINIO_ACCESS_KEY }}
+            MINIO_SECRET_KEY=${{ secrets.MINIO_SECRET_KEY }}
+            MINIO_ENDPOINT=${{ secrets.MINIO_ENDPOINT }}
+            MINIO_BUCKET=${{ secrets.MINIO_BUCKET }}
+            ENVEOF
+
+            cat > bethel-message-broker/.env <<'ENVEOF'
+            RABBITMQ_USERNAME=${{ secrets.RABBITMQ_USERNAME }}
+            RABBITMQ_PASSWORD=${{ secrets.RABBITMQ_PASSWORD }}
+            ENVEOF
+
+            cat > bethel-frontend/.env <<'ENVEOF'
+            VITE_API_URL=${{ secrets.VITE_API_URL }}
+            VITE_KEYCLOAK_URL=${{ secrets.VITE_KEYCLOAK_URL }}
+            VITE_KEYCLOAK_REALM=${{ secrets.VITE_KEYCLOAK_REALM }}
+            VITE_KEYCLOAK_CLIENT_ID=${{ secrets.VITE_KEYCLOAK_CLIENT_ID }}
+            VITE_AUTH_REDIRECT_URI=${{ secrets.VITE_AUTH_REDIRECT_URI }}
+            VITE_AUTH_LOGOUT_REDIRECT_URI=${{ secrets.VITE_AUTH_LOGOUT_REDIRECT_URI }}
+            ENVEOF
+
+            # 3. Garantir rede Docker
+            docker network inspect net1 >/dev/null 2>&1 || docker network create net1
+
+            # 4. Garantir diretório de logs
+            mkdir -p bethel-backend/logs
+            chmod 777 bethel-backend/logs
+
+            # 5. Mapear submodule → serviço(s) do docker compose
+            SERVICES=""
+            case "$TARGET_SUBMODULE" in
+              bethel-backend)        SERVICES="backend" ;;
+              bethel-frontend)       SERVICES="frontend" ;;
+              bethel-worker)         SERVICES="worker" ;;
+              bethel-message-broker) SERVICES="rabbitmq" ;;
+            esac
+
+            if [ -n "$SERVICES" ]; then
+              echo ">>> Deploy seletivo: $SERVICES"
+              docker compose build $SERVICES
+              docker compose up -d --no-deps $SERVICES
+            else
+              echo ">>> Deploy completo"
+              COMPOSE_PARALLEL_LIMIT=1 docker compose build
+
+              if ! docker compose up -d --remove-orphans; then
+                docker compose down --remove-orphans || true
+                names=$(docker compose config 2>/dev/null \
+                  | awk '/^[[:space:]]*container_name:/ {gsub(/["'"'"']/,"",$2); print $2}')
+                [ -n "$names" ] && docker rm -f $names 2>/dev/null || true
+                docker compose up -d --remove-orphans
+              fi
+
+              docker compose -f nginx/docker-compose.yml up -d --force-recreate
+            fi
+
+            # 6. Limpeza
+            docker image prune -f
+            docker builder prune -f --keep-storage 3gb
