@@ -72,6 +72,7 @@ jobs:
             KEYCLOAK_ADMIN_REALM=${{ secrets.KEYCLOAK_ADMIN_REALM }}
             KEYCLOAK_ADMIN_CLIENT_ID=${{ secrets.KEYCLOAK_ADMIN_CLIENT_ID }}
             KEYCLOAK_JAVA_HEAP=${{ secrets.KEYCLOAK_JAVA_HEAP }}
+            KC_HOSTNAME=${{ secrets.KC_HOSTNAME }}
             MINIO_ACCESS_KEY=${{ secrets.MINIO_ACCESS_KEY }}
             MINIO_SECRET_KEY=${{ secrets.MINIO_SECRET_KEY }}
             MINIO_ENDPOINT=${{ secrets.MINIO_ENDPOINT }}
@@ -109,13 +110,13 @@ jobs:
             SMTP_USERNAME=${{ secrets.SMTP_USERNAME }}
             SMTP_PASSWORD=${{ secrets.SMTP_PASSWORD }}
             MAIL_FROM=${{ secrets.MAIL_FROM }}
-            DATABASE_HOST=backend-postgres
-            DATABASE_PORT=5432
-            DATABASE_NAME=${{ secrets.DATASOURCE_DB }}
+            DATABASE_URL=jdbc:postgresql://backend-postgres:5432/${{ secrets.DATASOURCE_DB }}
             DATABASE_USERNAME=${{ secrets.DATASOURCE_USERNAME }}
             DATABASE_PASSWORD=${{ secrets.DATASOURCE_PASSWORD }}
             MINIO_ACCESS_KEY=${{ secrets.MINIO_ACCESS_KEY }}
             MINIO_SECRET_KEY=${{ secrets.MINIO_SECRET_KEY }}
+            MINIO_ENDPOINT=${{ secrets.MINIO_ENDPOINT }}
+            MINIO_BUCKET=${{ secrets.MINIO_BUCKET }}
             ENVEOF
 
             cat > bethel-message-broker/.env <<'ENVEOF'
