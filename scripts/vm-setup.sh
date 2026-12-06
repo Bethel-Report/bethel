@@ -22,10 +22,15 @@ if ! docker info >/dev/null 2>&1; then
   sudo systemctl enable docker
 fi
 
-# Criar rede compartilhada
+# Criar redes compartilhadas
 if ! docker network inspect net1 >/dev/null 2>&1; then
   echo "Criando rede Docker net1..."
   docker network create net1
+fi
+
+if ! docker network inspect bethel-observability >/dev/null 2>&1; then
+  echo "Criando rede Docker bethel-observability..."
+  docker network create bethel-observability
 fi
 
 # Clonar repositório com submodules
