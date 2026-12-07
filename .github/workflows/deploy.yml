@@ -94,6 +94,7 @@ jobs:
             BOOTSTRAP_ADMIN_EMAIL=${{ secrets.BOOTSTRAP_ADMIN_EMAIL }}
             BOOTSTRAP_ADMIN_PASSWORD=${{ secrets.BOOTSTRAP_ADMIN_PASSWORD }}
             KEYCLOAK_EMAIL_FROM=${{ secrets.KEYCLOAK_EMAIL_FROM }}
+            GRAFANA_AUDIT_DB_PASSWORD=${{ secrets.GRAFANA_AUDIT_DB_PASSWORD }}
             ENVEOF
 
             cat > bethel-worker/.env <<'ENVEOF'
