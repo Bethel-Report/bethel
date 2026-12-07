@@ -133,8 +133,9 @@ jobs:
             VITE_AUTH_LOGOUT_REDIRECT_URI=${{ secrets.VITE_AUTH_LOGOUT_REDIRECT_URI }}
             ENVEOF
 
-            # 3. Garantir rede Docker
+            # 3. Garantir redes Docker
             docker network inspect net1 >/dev/null 2>&1 || docker network create net1
+            docker network inspect bethel-observability >/dev/null 2>&1 || docker network create bethel-observability
 
             # 4. Garantir diretório de logs
             mkdir -p bethel-backend/logs
